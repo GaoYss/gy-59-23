@@ -36,6 +36,12 @@ function setMessage(text, type = 'info') {
   message.type = type
 }
 
+function validateIdNumber(idNumber) {
+  const id18Regex = /^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]$/
+  const id15Regex = /^[1-9]\d{5}\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}$/
+  return id18Regex.test(idNumber) || id15Regex.test(idNumber)
+}
+
 async function loadAppointments() {
   loading.value = true
   try {
@@ -51,6 +57,9 @@ async function submitAppointment() {
   saving.value = true
   setMessage('')
   try {
+    if (!validateIdNumber(form.idNumber.trim())) {
+      throw new Error('证件号格式不正确，请输入有效的15位或18位身份证号')
+    }
     await appointmentApi.create({ ...form })
     Object.assign(form, {
       studentName: '',

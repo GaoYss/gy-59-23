@@ -1,9 +1,16 @@
+import re
 from datetime import date, datetime, timedelta
 
 from flask import Blueprint, jsonify, request
 
 from ..extensions import db
 from ..models import Appointment, Rule
+
+
+def validate_id_number(id_number):
+    id18_regex = r"^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]$"
+    id15_regex = r"^[1-9]\d{5}\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}$"
+    return bool(re.match(id18_regex, id_number)) or bool(re.match(id15_regex, id_number))
 
 appointments_bp = Blueprint("appointments", __name__, url_prefix="/api/appointments")
 
@@ -26,6 +33,10 @@ def validate_appointment(payload):
         return "考试日期格式应为 YYYY-MM-DD", None
     if exam_date < date.today():
         return "不能预约过去日期", None
+
+    id_number = payload["idNumber"].strip()
+    if not validate_id_number(id_number):
+        return "证件号格式不正确，请输入有效的15位或18位身份证号", None
 
     rule = Rule.query.filter_by(subject=payload["subject"]).first()
     if not rule or not rule.enabled:
